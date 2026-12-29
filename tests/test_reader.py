@@ -9,7 +9,40 @@ import muocr
 import muruntime
 
 
+def digit_image():
+    # Fixed bitmap and margins keep the detector input independent of system fonts.
+    scale, margin = 4, 60
+    rows = [
+        "  #    ###   ####     #   #####",
+        " ##   #   #      #   ##   #    ",
+        "  #       #     #   # #   #### ",
+        "  #      #     ##  #  #       #",
+        "  #     #        # #####      #",
+        "  #    #    #    #    #   #   #",
+        " ###  #####  ####     #    ### ",
+    ]
+    width = (len(rows[0]) + 2 * margin) * scale
+    lines = [bytes([255]) * width * 3] * (margin * scale)
+    for row in rows:
+        line = " " * margin + row + " " * margin
+        lines += [b"".join(bytes([0 if ch == "#" else 255]) * (3 * scale) for ch in line)] * scale
+    return b"".join(lines + lines[:margin * scale]), width, len(lines) + margin * scale
+
+
 class ReaderTests(unittest.TestCase):
+    def test_recognize_digits(self):
+        image, width, height = digit_image()
+        lines = muocr.Reader(threads=1).lines(image, width, height, format="RGB")
+        self.assertEqual(len(lines), 1)
+        line = lines[0]
+        self.assertEqual(line.text, "12345")
+        self.assertGreater(line.det_score, 0.75)
+        self.assertGreater(line.rec_score, 0.95)
+        expected = ((235, 233), (370, 233), (370, 275), (235, 275))
+        for point, target in zip(line.box, expected, strict=True):
+            for coord, ref in zip(point, target, strict=True):
+                self.assertAlmostEqual(coord, ref, delta=2)
+
     def test_buffer_and_stride(self):
         reader = muocr.Reader()
         self.assertIs(reader._lib, muruntime.library())

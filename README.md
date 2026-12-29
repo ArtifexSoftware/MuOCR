@@ -40,6 +40,35 @@ The platform-independent wheel depends on the matching MuRuntime wheel.
 For an offline build, use `python build_wheel.py --out dist`. The optional
 `--packs` or `MUOCR_PACK_DIR` override accepts only the same pinned bytes.
 
+## Verify the installed wheel
+
+With Python 3.11 or newer, `venv`, `ensurepip`, Git, Rust and a native linker,
+run the following command from this checkout.
+
+```sh
+python verify.py
+```
+
+This fetches the public MuRuntime commit pinned in `verify.py` and builds
+its wheel in a temporary directory. No other checkout, package index or
+previous workflow run is needed. To work offline without Git or Rust,
+provide a trusted MuRuntime wheel for this platform. The checksum is optional.
+
+```sh
+python verify.py --runtime-wheel PATH_TO_WHEEL --runtime-sha256 EXPECTED_SHA256
+```
+
+The check builds MuOCR from the two tracked packs and installs it into a
+fresh virtual environment. Pip resolves the matching MuRuntime from the
+local wheel alone. Reader tests in automatic and portable modes include
+detecting and reading `12345` from a fixed bitmap. Only the verified MuOCR
+wheel and its SHA-256 file go to `dist/` or `--out DIR`.
+
+In GitHub Actions, choose **Verify MuOCR** and **Run workflow** to run
+`python verify.py` on one Linux or Windows x64/ARM64 runner or macOS ARM64.
+The workflow runs only on request. Saving the wheel and checksum as a
+one-day artifact is optional. The workflow does not publish packages.
+
 ## License
 
 See the [GNU Affero General Public License v3](LICENSE) included in the wheel.
