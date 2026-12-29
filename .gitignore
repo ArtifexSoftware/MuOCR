@@ -1,0 +1,14 @@
+__pycache__/
+.venv/
+.pytest_cache/
+/build/
+/dist/
+*.whl
+*.onnx
+*.vgpack
+*.mupack
+!/src/muocr/ocr_det.mupack
+!/src/muocr/ocr_rec.mupack
+*.dll
+*.so
+*.dylib
