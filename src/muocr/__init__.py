@@ -8,7 +8,7 @@ from pathlib import Path
 import struct
 import weakref
 
-from muruntime import library
+from muinfer import library
 
 __all__ = ["Line", "Reader"]
 
@@ -58,7 +58,7 @@ def _check(status):
     if status == -5:
         raise ValueError("Invalid image geometry or buffer length")
     if status:
-        raise RuntimeError(f"MuOCR failed with MuRuntime status {status}")
+        raise RuntimeError(f"MuOCR failed with MuInfer status {status}")
 
 
 def _bind(lib):

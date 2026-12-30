@@ -1,4 +1,4 @@
-"""Build MuOCR and test its packaged models with a pinned or local MuRuntime."""
+"""Build MuOCR and test its packaged models with a pinned or local MuInfer."""
 
 import argparse
 from hashlib import sha256
@@ -13,8 +13,8 @@ import venv
 
 
 ROOT = Path(__file__).resolve().parent
-RUNTIME_URL = "https://github.com/ArtifexSoftware/MuRuntime.git"
-RUNTIME_REV = "009737afc5cc36509fec90f28309ebf17e22fa7b"
+RUNTIME_URL = "https://github.com/ArtifexSoftware/MuInfer.git"
+RUNTIME_REV = "4fab79d4535aac189a5b408e75bfa1f85b9e82e6"
 
 
 def build_runtime(work, dest):
@@ -23,7 +23,7 @@ def build_runtime(work, dest):
         os.environ["MACOSX_DEPLOYMENT_TARGET"] = "11.0"
         os.environ["_PYTHON_HOST_PLATFORM"] = "macosx-11.0-arm64"
     checkout = work / "runtime"
-    print(f"Building MuRuntime from {RUNTIME_URL} at {RUNTIME_REV}", flush=True)
+    print(f"Building MuInfer from {RUNTIME_URL} at {RUNTIME_REV}", flush=True)
     subprocess.run(["git", "init", "--quiet", checkout], check=True)
     subprocess.run(
         ["git", "fetch", "--quiet", "--no-tags", "--depth=1", RUNTIME_URL, RUNTIME_REV],
@@ -36,7 +36,7 @@ def build_runtime(work, dest):
 
 
 def verify(out, runtime_wheel, runtime_sha256):
-    for key in ("MUOCR_PACK_DIR", "MURUNTIME_LIBRARY", "PYMUPDF_LAYOUT_CPU", "PYTHONPATH"):
+    for key in ("MUOCR_PACK_DIR", "MUINFER_LIBRARY", "PYMUPDF_LAYOUT_CPU", "PYTHONPATH"):
         os.environ.pop(key, None)
     os.environ["GIT_TERMINAL_PROMPT"] = "0"
     with TemporaryDirectory() as folder:
@@ -47,10 +47,10 @@ def verify(out, runtime_wheel, runtime_sha256):
             shutil.copyfile(runtime_wheel, deps / runtime_wheel.name)
         else:
             build_runtime(work, deps)
-        runtime, = deps.glob("muruntime-*.whl")
+        runtime, = deps.glob("muinfer-*.whl")
         digest = sha256(runtime.read_bytes()).hexdigest()
         if runtime_sha256 is not None and digest != runtime_sha256.lower():
-            raise ValueError("MuRuntime wheel SHA-256 mismatch")
+            raise ValueError("MuInfer wheel SHA-256 mismatch")
         print(f"Using {runtime.name} SHA-256 {digest}", flush=True)
 
         subprocess.run(
@@ -85,11 +85,11 @@ def verify(out, runtime_wheel, runtime_sha256):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, default=Path("dist"))
-    parser.add_argument("--runtime-wheel", type=Path, help="Use a local MuRuntime wheel offline")
+    parser.add_argument("--runtime-wheel", type=Path, help="Use a local MuInfer wheel offline")
     parser.add_argument("--runtime-sha256", help="Expected SHA-256 for --runtime-wheel")
     args = parser.parse_args()
-    if args.runtime_wheel and not args.runtime_wheel.match("muruntime-*.whl"):
-        parser.error("--runtime-wheel must point to a muruntime-*.whl file")
+    if args.runtime_wheel and not args.runtime_wheel.match("muinfer-*.whl"):
+        parser.error("--runtime-wheel must point to a muinfer-*.whl file")
     if args.runtime_sha256 is not None and not args.runtime_wheel:
         parser.error("--runtime-sha256 requires --runtime-wheel")
     verify(args.out, args.runtime_wheel, args.runtime_sha256)

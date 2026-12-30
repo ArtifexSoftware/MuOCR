@@ -6,7 +6,7 @@ from tempfile import TemporaryDirectory
 import unittest
 
 import muocr
-import muruntime
+import muinfer
 
 
 def digit_image():
@@ -45,7 +45,7 @@ class ReaderTests(unittest.TestCase):
 
     def test_buffer_and_stride(self):
         reader = muocr.Reader()
-        self.assertIs(reader._lib, muruntime.library())
+        self.assertIs(reader._lib, muinfer.library())
         image = bytes([255]) * 80 * 100 * 3
         with ThreadPoolExecutor(2) as pool:
             for result in pool.map(

@@ -2,7 +2,7 @@
 
 MuOCR detects and recognizes text in RGB and BGR images. Installing its
 wheel with pip also installs the matching
-[MuRuntime](https://github.com/ArtifexSoftware/MuRuntime) CPU library.
+[MuInfer](https://github.com/ArtifexSoftware/MuInfer) CPU library.
 The reader works without PyMuPDF, NumPy, ONNX Runtime or OpenCV.
 
 The wheel includes the detector (`ocr_det.mupack`) and the recognizer
@@ -36,7 +36,7 @@ python -m pip install --no-index --find-links dist --find-links /path/to/runtime
 python -m unittest discover -s tests
 ```
 
-The platform-independent wheel depends on the matching MuRuntime wheel.
+The platform-independent wheel depends on the matching MuInfer wheel.
 For an offline build, use `python build_wheel.py --out dist`. The optional
 `--packs` or `MUOCR_PACK_DIR` override accepts only the same pinned bytes.
 
@@ -49,17 +49,17 @@ run the following command from this checkout.
 python verify.py
 ```
 
-This fetches the public MuRuntime commit pinned in `verify.py` and builds
+This fetches the public MuInfer commit pinned in `verify.py` and builds
 its wheel in a temporary directory. No other checkout, package index or
 previous workflow run is needed. To work offline without Git or Rust,
-provide a trusted MuRuntime wheel for this platform. The checksum is optional.
+provide a trusted MuInfer wheel for this platform. The checksum is optional.
 
 ```sh
 python verify.py --runtime-wheel PATH_TO_WHEEL --runtime-sha256 EXPECTED_SHA256
 ```
 
 The check builds MuOCR from the two tracked packs and installs it into a
-fresh virtual environment. Pip resolves the matching MuRuntime from the
+fresh virtual environment. Pip resolves the matching MuInfer from the
 local wheel alone. Reader tests in automatic and portable modes include
 detecting and reading `12345` from a fixed bitmap. Only the verified MuOCR
 wheel and its SHA-256 file go to `dist/` or `--out DIR`.

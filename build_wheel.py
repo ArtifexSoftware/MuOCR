@@ -11,8 +11,8 @@ from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "0.3.2"
-RUNTIME = "muruntime==0.1.0"
+VERSION = "0.3.3"
+RUNTIME = "muinfer==0.1.0"
 
 
 def build_wheel(wheel_directory, config_settings=None, metadata_directory=None):
@@ -37,7 +37,7 @@ def build_wheel(wheel_directory, config_settings=None, metadata_directory=None):
     files[info + "METADATA"] = (
         f"Metadata-Version: 2.1\nName: muocr\nVersion: {VERSION}\n"
         f"Requires-Python: >=3.10\nRequires-Dist: {RUNTIME}\n"
-        "Summary: Image text detection and recognition with MuRuntime\n\n"
+        "Summary: Image text detection and recognition with MuInfer\n\n"
     ).encode()
     files[info + "WHEEL"] = (
         b"Wheel-Version: 1.0\nGenerator: MuOCR\nRoot-Is-Purelib: true\nTag: py3-none-any\n"
