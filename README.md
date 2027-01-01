@@ -58,17 +58,17 @@ python verify.py
 ```
 
 This fetches the public MuInfer commit pinned in `verify.py` and builds
-its wheel in a temporary directory. No other checkout, package index or
-previous workflow run is needed. To work offline without Git or Rust,
-provide a trusted MuInfer wheel for this platform. The checksum is optional.
+both wheels with `pip wheel --no-deps --no-index`. To work offline
+without Git or Rust, provide a trusted MuInfer wheel for this platform.
+The checksum is optional.
 
 ```sh
 python verify.py --runtime-wheel PATH_TO_WHEEL --runtime-sha256 EXPECTED_SHA256
 ```
 
-The check builds MuOCR from the two tracked packs and installs it into a
-fresh virtual environment. Pip resolves the matching MuInfer from the
-local wheel alone. Reader tests in automatic and portable modes include
+The check installs MuOCR in a fresh virtual environment. Pip resolves
+MuInfer from the selected local wheel and checks the installed dependencies.
+Reader tests in automatic and portable modes include
 detecting and reading `12345` from a fixed bitmap. Only the verified MuOCR
 wheel and its SHA-256 file go to `dist/` or `--out DIR`.
 

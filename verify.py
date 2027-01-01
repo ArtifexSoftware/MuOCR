@@ -14,31 +14,38 @@ import venv
 
 ROOT = Path(__file__).resolve().parent
 RUNTIME_URL = "https://github.com/ArtifexSoftware/MuInfer.git"
-RUNTIME_REV = "4fab79d4535aac189a5b408e75bfa1f85b9e82e6"
+# Reference build for verification. Installable versions live in build_wheel.py.
+RUNTIME_REV = "7df82092558e34b96daf686100e2765b6a48fa4c"
 
 
-def build_runtime(work, dest):
-    if sys.platform == "darwin" and platform.machine() == "arm64":
-        # A universal2 Python can build only a single native Rust slice here.
-        os.environ["MACOSX_DEPLOYMENT_TARGET"] = "11.0"
-        os.environ["_PYTHON_HOST_PLATFORM"] = "macosx-11.0-arm64"
+def build_wheel(source, dest, env):
+    subprocess.run(
+        [sys.executable, "-I", "-m", "pip", "--isolated", "wheel",
+         "--no-deps", "--no-index", "--no-cache-dir", "-w", dest, "."],
+        cwd=source, env=env, check=True,
+    )
+
+
+def build_runtime(work, dest, env):
     checkout = work / "runtime"
     print(f"Building MuInfer from {RUNTIME_URL} at {RUNTIME_REV}", flush=True)
-    subprocess.run(["git", "init", "--quiet", checkout], check=True)
+    subprocess.run(["git", "init", "--quiet", checkout], env=env, check=True)
     subprocess.run(
         ["git", "fetch", "--quiet", "--no-tags", "--depth=1", RUNTIME_URL, RUNTIME_REV],
-        cwd=checkout, check=True,
+        cwd=checkout, env=env, check=True,
     )
     subprocess.run(["git", "checkout", "--quiet", "--detach", RUNTIME_REV],
-                   cwd=checkout, check=True)
-    subprocess.run([sys.executable, "-E", "-s", "-m", "native.wheel", dest],
-                   cwd=checkout, check=True)
+                   cwd=checkout, env=env, check=True)
+    if sys.platform == "darwin" and platform.machine() == "arm64":
+        # A universal2 Python can build only a single native Rust slice here.
+        env = dict(env, MACOSX_DEPLOYMENT_TARGET="11.0", _PYTHON_HOST_PLATFORM="macosx-11.0-arm64")
+    build_wheel(checkout, dest, env)
 
 
 def verify(out, runtime_wheel, runtime_sha256):
+    env = dict(os.environ, GIT_TERMINAL_PROMPT="0")
     for key in ("MUOCR_PACK_DIR", "MUINFER_LIBRARY", "PYMUPDF_LAYOUT_CPU", "PYTHONPATH"):
-        os.environ.pop(key, None)
-    os.environ["GIT_TERMINAL_PROMPT"] = "0"
+        env.pop(key, None)
     with TemporaryDirectory() as folder:
         work = Path(folder)
         deps = work / "deps"
@@ -46,7 +53,7 @@ def verify(out, runtime_wheel, runtime_sha256):
         if runtime_wheel:
             shutil.copyfile(runtime_wheel, deps / runtime_wheel.name)
         else:
-            build_runtime(work, deps)
+            build_runtime(work, deps, env)
         runtime, = deps.glob("muinfer-*.whl")
         digest = sha256(runtime.read_bytes()).hexdigest()
         if runtime_sha256 is not None and digest != runtime_sha256.lower():
@@ -55,22 +62,22 @@ def verify(out, runtime_wheel, runtime_sha256):
 
         subprocess.run(
             [sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", "test_wheel.py"],
-            cwd=ROOT, check=True,
+            cwd=ROOT, env=env, check=True,
         )
-        subprocess.run([sys.executable, ROOT / "build_wheel.py", "--out", work], check=True)
+        build_wheel(ROOT, work, env)
         package, = work.glob("muocr-*.whl")
         venv.create(work / "env", with_pip=True)
         python = work / "env" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
 
         def run(*args):
-            subprocess.run([python, "-I", "-B", *args], cwd=work, check=True)
+            subprocess.run([python, "-I", "-B", *args], cwd=work, env=env, check=True)
 
         # Let pip resolve the wheel's declared dependency from only this directory.
         run("-m", "pip", "--isolated", "install", "--no-index", "--no-cache-dir",
             "--find-links", deps, package)
         run("-m", "pip", "--isolated", "check")
         for mode in ("auto", "portable"):
-            os.environ["PYMUPDF_LAYOUT_CPU"] = mode
+            env["PYMUPDF_LAYOUT_CPU"] = mode
             print(f"Testing installed MuOCR ({mode})", flush=True)
             run("-m", "unittest", "discover", "-s", ROOT / "tests", "-p", "test_reader.py", "-v")
 
