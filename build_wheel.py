@@ -12,7 +12,24 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parent
 VERSION = "0.3.3"
-RUNTIME = "muinfer==0.1.0"
+# PyMuPDF pins its release pair separately.
+RUNTIME = "muinfer>=0.1.0,<0.2.0"
+
+
+def package_metadata():
+    return (
+        f"Metadata-Version: 2.1\nName: muocr\nVersion: {VERSION}\n"
+        f"Requires-Python: >=3.10\nRequires-Dist: {RUNTIME}\n"
+        "Summary: Image text detection and recognition with MuInfer\n\n"
+    ).encode()
+
+
+def prepare_metadata_for_build_wheel(metadata_directory, config_settings=None):
+    """Let pip resolve the runtime dependency without opening either model."""
+    info = Path(metadata_directory) / f"muocr-{VERSION}.dist-info"
+    info.mkdir(exist_ok=True)
+    (info / "METADATA").write_bytes(package_metadata())
+    return info.name
 
 
 def build_wheel(wheel_directory, config_settings=None, metadata_directory=None):
@@ -34,11 +51,7 @@ def build_wheel(wheel_directory, config_settings=None, metadata_directory=None):
 
     info = f"muocr-{VERSION}.dist-info/"
     files[info + "LICENSE"] = (ROOT / "LICENSE").read_bytes()
-    files[info + "METADATA"] = (
-        f"Metadata-Version: 2.1\nName: muocr\nVersion: {VERSION}\n"
-        f"Requires-Python: >=3.10\nRequires-Dist: {RUNTIME}\n"
-        "Summary: Image text detection and recognition with MuInfer\n\n"
-    ).encode()
+    files[info + "METADATA"] = package_metadata()
     files[info + "WHEEL"] = (
         b"Wheel-Version: 1.0\nGenerator: MuOCR\nRoot-Is-Purelib: true\nTag: py3-none-any\n"
     )

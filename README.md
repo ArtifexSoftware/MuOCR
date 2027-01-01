@@ -1,7 +1,7 @@
 # MuOCR
 
 MuOCR detects and recognizes text in RGB and BGR images. Installing its
-wheel with pip also installs the matching
+wheel with pip also installs a compatible
 [MuInfer](https://github.com/ArtifexSoftware/MuInfer) CPU library.
 The reader works without PyMuPDF, NumPy, ONNX Runtime or OpenCV.
 
@@ -20,9 +20,8 @@ for line in reader.lines(pixels, 96, 80, format="RGB"):
 
 Input can be a packed byte buffer with explicit width, height and optional
 row stride, or a three-dimensional uint8 buffer. Coordinates are in pixels.
-Reuse a reader across images. PyMuPDF's Layout adapter borrows existing
-Rust sessions with `Reader.from_sessions` to keep a single copy of each
-model in a worker.
+Reuse a reader across images. Hosts with their own compatible detector and
+recognizer sessions can share them through `Reader.from_sessions`.
 
 ## Build
 
@@ -36,9 +35,18 @@ python -m pip install --no-index --find-links dist --find-links /path/to/runtime
 python -m unittest discover -s tests
 ```
 
-The platform-independent wheel depends on the matching MuInfer wheel.
-For an offline build, use `python build_wheel.py --out dist`. The optional
+For a build without pip, use `python build_wheel.py --out dist`. The optional
 `--packs` or `MUOCR_PACK_DIR` override accepts only the same pinned bytes.
+
+## MuInfer compatibility
+
+Standalone MuOCR accepts MuInfer 0.1.x (`>=0.1.0,<0.2.0`). A compatible
+patch must preserve the session and OCR interfaces and run both bundled
+models. Full PyMuPDF releases pin a specific version of each package.
+
+Verify a new MuInfer wheel with `--runtime-wheel` before updating
+`RUNTIME_REV` in `verify.py`. Review the model and interface requirements
+before changing the supported range in `build_wheel.py`.
 
 ## Verify the installed wheel
 
